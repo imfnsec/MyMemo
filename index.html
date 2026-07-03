@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>할 일 관리</title>
+<style>
+  /* ===== 공통 리셋 ===== */
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+    background-color: #eef1f6;
+    margin: 0;
+    padding: 24px 16px;
+    color: #2b2f38;
+    line-height: 1.5;
+  }
+
+  button {
+    font-family: inherit;
+  }
+
+  /* ===== 전체 레이아웃 (카드형 컨테이너) ===== */
+  .app-container {
+    max-width: 480px;
+    margin: 0 auto;
+    background-color: #ffffff;
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 4px 20px rgba(30, 41, 59, 0.08);
+  }
+
+  /* ===== 상단 영역 ===== */
+  .app-header {
+    text-align: center;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #eef0f4;
+  }
+
+  .app-header h1 {
+    margin: 0 0 6px 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .app-header .app-description {
+    margin: 0;
+    font-size: 13px;
+    color: #9aa1ac;
+  }
+
+  /* ===== 진행률 영역 ===== */
+  .progress-section {
+    margin-bottom: 24px;
+    padding: 18px 20px;
+    background-color: #f6f8fc;
+    border-radius: 12px;
+  }
+
+  .progress-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .progress-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #6b7280;
+  }
+
+  .progress-percent-big {
+    font-size: 26px;
+    font-weight: 800;
+    color: #4a6cf7;
+    letter-spacing: -0.5px;
+  }
+
+  .progress-bar-track {
+    width: 100%;
+    height: 10px;
+    background-color: #e3e7f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #7c9bff, #4a6cf7);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  .progress-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: #8a90a0;
+  }
+
+  .progress-stats strong {
+    color: #4b5563;
+    font-weight: 700;
+  }
+
+  /* ===== 입력 영역 ===== */
+  .todo-input-section {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  #todo-input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1.5px solid #e2e5eb;
+    border-radius: 10px;
+    font-size: 15px;
+    background-color: #fbfbfd;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+
+  #todo-input:focus {
+    outline: none;
+    border-color: #4a6cf7;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.12);
+  }
+
+  #category-select {
+    padding: 12px 10px;
+    border: 1.5px solid #e2e5eb;
+    border-radius: 10px;
+    font-size: 14px;
+    background-color: #fbfbfd;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  #category-select:focus {
+    outline: none;
+    border-color: #4a6cf7;
+    box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.12);
+  }
+
+  #add-todo-btn {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 10px;
+    background-color: #4a6cf7;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  #add-todo-btn:hover {
+    background-color: #3958d6;
+  }
+
+  #add-todo-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* ===== 필터 영역 (탭 형태) ===== */
+  .filter-section {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    padding: 4px;
+    background-color: #f2f3f7;
+    border-radius: 10px;
+  }
+
+  .filter-btn {
+    flex: 1;
+    padding: 8px 0;
+    border: none;
+    border-radius: 8px;
+    background-color: transparent;
+    color: #7a8090;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .filter-btn:hover {
+    color: #4a6cf7;
+  }
+
+  .filter-btn.active {
+    background-color: #fff;
+    color: #4a6cf7;
+    box-shadow: 0 1px 4px rgba(30, 41, 59, 0.12);
+  }
+
+  /* ===== 할 일 목록 ===== */
+  .todo-list-section {
+    padding-top: 4px;
+  }
+
+  #todo-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 10px;
+    margin-bottom: 8px;
+    background-color: #fafbfd;
+    border: 1px solid #eef0f4;
+    border-radius: 10px;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+
+  .todo-item:hover {
+    border-color: #dfe3ec;
+    box-shadow: 0 2px 8px rgba(30, 41, 59, 0.06);
+  }
+
+  .todo-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .todo-checkbox {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: #4a6cf7;
+  }
+
+  .todo-title {
+    flex: 1;
+    font-size: 14.5px;
+    word-break: break-all;
+  }
+
+  .todo-title.completed {
+    text-decoration: line-through;
+    color: #b3b7c2;
+  }
+
+  /* ===== 카테고리 배지 ===== */
+  .todo-category {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .todo-category.cat-work {
+    background-color: #e6edfe;
+    color: #3f5fd6;
+  }
+
+  .todo-category.cat-personal {
+    background-color: #e5f6ec;
+    color: #2f9e5c;
+  }
+
+  .todo-category.cat-study {
+    background-color: #f4ecfb;
+    color: #8a4fd1;
+  }
+
+  .todo-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .edit-btn, .delete-btn, .save-btn, .cancel-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #e2e5eb;
+    border-radius: 7px;
+    background-color: #fff;
+    color: #6b7280;
+    cursor: pointer;
+    min-height: 30px;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .edit-btn:hover {
+    color: #4a6cf7;
+    border-color: #4a6cf7;
+  }
+
+  .delete-btn:hover {
+    color: #e0554f;
+    border-color: #e0554f;
+  }
+
+  .save-btn {
+    background-color: #4a6cf7;
+    color: #fff;
+    border-color: #4a6cf7;
+  }
+
+  .save-btn:hover {
+    background-color: #3958d6;
+  }
+
+  .cancel-btn:hover {
+    color: #2b2f38;
+    border-color: #c7cbd4;
+  }
+
+  /* ===== 수정 모드 ===== */
+  .todo-item.editing {
+    flex-wrap: wrap;
+    background-color: #f6f8fc;
+  }
+
+  .todo-edit-input {
+    flex: 1 1 100%;
+    padding: 9px 10px;
+    font-size: 14px;
+    border: 1.5px solid #4a6cf7;
+    border-radius: 8px;
+  }
+
+  .todo-edit-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.12);
+  }
+
+  .todo-edit-select {
+    padding: 8px 8px;
+    font-size: 13px;
+    border: 1.5px solid #e2e5eb;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .todo-edit-actions {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  /* ===== 빈 상태 메시지 ===== */
+  .empty-message {
+    text-align: center;
+    color: #a4aab5;
+    font-size: 14px;
+    padding: 40px 0;
+  }
+
+  /* ===== 반응형 (모바일) ===== */
+  @media (max-width: 480px) {
+    body {
+      padding: 12px 8px;
+    }
+
+    .app-container {
+      padding: 22px 16px;
+      border-radius: 12px;
+    }
+
+    .todo-input-section {
+      flex-wrap: wrap;
+    }
+
+    #todo-input {
+      flex: 1 1 100%;
+    }
+
+    #category-select {
+      flex: 1;
+    }
+
+    #add-todo-btn {
+      flex: 1;
+    }
+
+    .todo-item {
+      flex-wrap: wrap;
+    }
+
+    .todo-content {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .todo-actions {
+      flex-basis: 100%;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
+    .edit-btn, .delete-btn, .save-btn, .cancel-btn {
+      padding: 8px 12px;
+      min-height: 34px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- 1. 상단 영역 -->
+    <header class="app-header">
+      <h1>할 일 관리</h1>
+      <p class="app-description">오늘 해야 할 일을 가볍게 정리해보세요.</p>
+    </header>
+
+    <!-- 2. 진행률 영역 -->
+    <section class="progress-section" id="progress-section">
+      <div class="progress-top">
+        <span class="progress-label">진행률</span>
+        <span class="progress-percent-big"><span id="progress-percent">0</span>%</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progress-bar-fill"></div>
+      </div>
+      <div class="progress-stats">
+        <span id="total-count-label">전체 <strong id="total-count">0</strong>개</span>
+        <span id="completed-count-label">완료 <strong id="completed-count">0</strong>개</span>
+      </div>
+    </section>
+
+    <!-- 3. 입력 영역 -->
+    <section class="todo-input-section" id="todo-input-section">
+      <input type="text" id="todo-input" placeholder="할 일을 입력하세요" autocomplete="off">
+      <select id="category-select">
+        <option value="업무">업무</option>
+        <option value="개인">개인</option>
+        <option value="공부">공부</option>
+      </select>
+      <button id="add-todo-btn" type="button">+ 추가</button>
+    </section>
+
+    <!-- 4. 필터 영역 -->
+    <section class="filter-section" id="filter-section">
+      <button class="filter-btn active" data-filter="전체" type="button">전체</button>
+      <button class="filter-btn" data-filter="업무" type="button">업무</button>
+      <button class="filter-btn" data-filter="개인" type="button">개인</button>
+      <button class="filter-btn" data-filter="공부" type="button">공부</button>
+    </section>
+
+    <!-- 5. 목록 영역 -->
+    <section class="todo-list-section" id="todo-list-section">
+      <ul id="todo-list"></ul>
+      <p class="empty-message" id="empty-message">등록된 할 일이 없습니다.</p>
+    </section>
+
+  </div>
+
+  <script>
+    // localStorage에 저장할 키 이름
+    var STORAGE_KEY = 'todos';
+
+    // 앱 상태: 할 일 목록, 현재 필터, 현재 수정 중인 항목 id
+    var todos = [];
+    var currentFilter = '전체';
+    var editingId = null;
+
+    // 카테고리 값 -> 배지 색상 클래스 매핑
+    var CATEGORY_CLASS_MAP = {
+      '업무': 'cat-work',
+      '개인': 'cat-personal',
+      '공부': 'cat-study'
+    };
+
+    // ---------- 데이터 저장/불러오기 ----------
+
+    // localStorage에서 할 일 목록을 불러온다
+    function loadTodos() {
+      var stored = localStorage.getItem(STORAGE_KEY);
+      if (!stored) {
+        todos = [];
+        return;
+      }
+      try {
+        var parsed = JSON.parse(stored);
+        // 배열이 아니거나 손상된 항목(id/title 누락)이 섞여 있으면 걸러낸다
+        todos = Array.isArray(parsed)
+          ? parsed.filter(function (t) {
+              return t && typeof t.id !== 'undefined' && typeof t.title === 'string';
+            })
+          : [];
+      } catch (e) {
+        todos = [];
+      }
+    }
+
+    // 할 일 목록을 localStorage에 저장한다
+    function saveTodos() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    }
+
+    // 고유 id 생성 (현재 시간 + 임의 문자열)
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    // 사용자 입력을 화면에 표시할 때 HTML 특수문자를 이스케이프 처리
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ---------- 화면 렌더링 ----------
+
+    // 전체 렌더링: 목록 + 진행률을 함께 갱신
+    function render() {
+      renderTodoList();
+      renderProgress();
+    }
+
+    // 진행률 영역(전체/완료 개수, 퍼센트, 진행률 바) 갱신
+    function renderProgress() {
+      var total = todos.length;
+      var completed = todos.filter(function (t) { return t.completed; }).length;
+      var percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+      document.getElementById('total-count').textContent = total;
+      document.getElementById('completed-count').textContent = completed;
+      document.getElementById('progress-percent').textContent = percent;
+      document.getElementById('progress-bar-fill').style.width = percent + '%';
+    }
+
+    // 할 일 목록 영역 갱신 (현재 필터 + 수정 상태 반영)
+    function renderTodoList() {
+      var listEl = document.getElementById('todo-list');
+      var emptyMsg = document.getElementById('empty-message');
+      listEl.innerHTML = '';
+
+      // 필터에 맞는 할 일만 추림
+      var filtered = currentFilter === '전체'
+        ? todos
+        : todos.filter(function (t) { return t.category === currentFilter; });
+
+      // 예외 처리: 등록된 할 일 자체가 없는 경우
+      if (todos.length === 0) {
+        emptyMsg.textContent = '등록된 할 일이 없습니다.';
+        emptyMsg.style.display = 'block';
+        listEl.style.display = 'none';
+        return;
+      }
+
+      // 예외 처리: 할 일은 있지만 필터 결과가 없는 경우
+      if (filtered.length === 0) {
+        emptyMsg.textContent = '해당 카테고리에 등록된 할 일이 없습니다.';
+        emptyMsg.style.display = 'block';
+        listEl.style.display = 'none';
+        return;
+      }
+
+      emptyMsg.style.display = 'none';
+      listEl.style.display = 'block';
+
+      filtered.forEach(function (todo) {
+        var li = document.createElement('li');
+        li.className = 'todo-item';
+        li.dataset.id = todo.id;
+
+        if (editingId === todo.id) {
+          // 수정 모드 UI
+          li.classList.add('editing');
+          li.innerHTML =
+            '<input type="text" class="todo-edit-input" value="' + escapeHtml(todo.title) + '">' +
+            '<select class="todo-edit-select">' +
+              '<option value="업무"' + (todo.category === '업무' ? ' selected' : '') + '>업무</option>' +
+              '<option value="개인"' + (todo.category === '개인' ? ' selected' : '') + '>개인</option>' +
+              '<option value="공부"' + (todo.category === '공부' ? ' selected' : '') + '>공부</option>' +
+            '</select>' +
+            '<div class="todo-edit-actions">' +
+              '<button type="button" class="save-btn">저장</button>' +
+              '<button type="button" class="cancel-btn">취소</button>' +
+            '</div>';
+        } else {
+          // 일반 표시 UI
+          var categoryClass = CATEGORY_CLASS_MAP[todo.category] || 'cat-work';
+          li.innerHTML =
+            '<input type="checkbox" class="todo-checkbox"' + (todo.completed ? ' checked' : '') + '>' +
+            '<div class="todo-content">' +
+              '<span class="todo-title' + (todo.completed ? ' completed' : '') + '">' + escapeHtml(todo.title) + '</span> ' +
+              '<span class="todo-category ' + categoryClass + '">' + escapeHtml(todo.category) + '</span>' +
+            '</div>' +
+            '<div class="todo-actions">' +
+              '<button type="button" class="edit-btn">수정</button>' +
+              '<button type="button" class="delete-btn">삭제</button>' +
+            '</div>';
+        }
+
+        listEl.appendChild(li);
+      });
+    }
+
+    // ---------- 기능 동작 ----------
+
+    // 할 일 추가
+    function addTodo() {
+      var input = document.getElementById('todo-input');
+      var select = document.getElementById('category-select');
+      var title = input.value.trim();
+
+      // 예외 처리: 제목이 비어있거나 공백만 있으면 추가하지 않음
+      if (!title) {
+        input.focus();
+        return;
+      }
+
+      todos.push({
+        id: generateId(),
+        title: title,
+        category: select.value,
+        completed: false,
+        createdAt: new Date().toISOString()
+      });
+
+      saveTodos();
+      input.value = '';
+      input.focus();
+      render();
+    }
+
+    // 완료 상태 토글
+    function toggleComplete(id) {
+      var todo = todos.find(function (t) { return t.id === id; });
+      if (!todo) return;
+      todo.completed = !todo.completed;
+      saveTodos();
+      render();
+    }
+
+    // 삭제
+    function deleteTodo(id) {
+      var confirmed = confirm('이 할 일을 삭제하시겠습니까?');
+      if (!confirmed) return;
+      todos = todos.filter(function (t) { return t.id !== id; });
+      saveTodos();
+      render();
+    }
+
+    // 수정 모드 진입
+    function startEdit(id) {
+      editingId = id;
+      renderTodoList();
+    }
+
+    // 수정 취소 (기존 내용 유지)
+    function cancelEdit() {
+      editingId = null;
+      renderTodoList();
+    }
+
+    // 수정 저장
+    function saveEdit(id, li) {
+      var input = li.querySelector('.todo-edit-input');
+      var select = li.querySelector('.todo-edit-select');
+      var newTitle = input.value.trim();
+
+      // 예외 처리: 수정한 제목이 비어있으면 저장하지 않음
+      if (!newTitle) {
+        input.focus();
+        return;
+      }
+
+      var todo = todos.find(function (t) { return t.id === id; });
+      todo.title = newTitle;
+      todo.category = select.value;
+
+      saveTodos();
+      editingId = null;
+      render();
+    }
+
+    // ---------- 이벤트 바인딩 ----------
+
+    function setupEventListeners() {
+      // 추가 버튼 클릭 및 입력창 엔터 키
+      document.getElementById('add-todo-btn').addEventListener('click', addTodo);
+      document.getElementById('todo-input').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') addTodo();
+      });
+
+      // 필터 버튼 클릭
+      var filterButtons = document.querySelectorAll('.filter-btn');
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          filterButtons.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          currentFilter = btn.dataset.filter;
+          editingId = null; // 필터를 바꾸면 편집 중이던 상태는 초기화
+          renderTodoList();
+        });
+      });
+
+      // 목록 영역: 체크박스, 수정/삭제/저장/취소 버튼 (이벤트 위임)
+      var listEl = document.getElementById('todo-list');
+
+      listEl.addEventListener('change', function (e) {
+        if (e.target.classList.contains('todo-checkbox')) {
+          var li = e.target.closest('.todo-item');
+          toggleComplete(li.dataset.id);
+        }
+      });
+
+      listEl.addEventListener('click', function (e) {
+        var li = e.target.closest('.todo-item');
+        if (!li) return;
+        var id = li.dataset.id;
+
+        if (e.target.classList.contains('edit-btn')) {
+          startEdit(id);
+        } else if (e.target.classList.contains('delete-btn')) {
+          deleteTodo(id);
+        } else if (e.target.classList.contains('save-btn')) {
+          saveEdit(id, li);
+        } else if (e.target.classList.contains('cancel-btn')) {
+          cancelEdit();
+        }
+      });
+
+      // 수정 입력창에서 엔터=저장, Esc=취소 지원
+      listEl.addEventListener('keydown', function (e) {
+        if (!e.target.classList.contains('todo-edit-input')) return;
+        var li = e.target.closest('.todo-item');
+        if (e.key === 'Enter') {
+          saveEdit(li.dataset.id, li);
+        } else if (e.key === 'Escape') {
+          cancelEdit();
+        }
+      });
+    }
+
+    // ---------- 초기화 ----------
+
+    function initApp() {
+      loadTodos();
+      setupEventListeners();
+      render();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+
+</body>
+</html>
